@@ -34,6 +34,14 @@ signals:
   min_market_cap_usd_bn: 100 # capitalización mínima del S&P 500, en miles de millones de dólares
   max_news_symbols: 8        # activos para los que se buscan noticias y contexto
 
+# Cartera del usuario: siempre aparece en el informe, con o sin señal.
+portfolio:
+  - {symbol: NU, name: "Nu Holdings"}
+  - {symbol: SPCX, name: "SPCX"}
+  - {symbol: NVDA, name: "NVIDIA"}
+  - {symbol: KO, name: "Coca-Cola"}
+  - {symbol: BTC-USD, name: "Bitcoin"}
+
 # Panorama general (solo se muestra la variación del día)
 panorama:
   - {symbol: "^GSPC", label: "S&P 500"}

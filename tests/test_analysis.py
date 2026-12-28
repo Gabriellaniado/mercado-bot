@@ -196,3 +196,7 @@ def test_analysts_reorder_and_label_signals_only_when_enabled(price_frame):
     _, plain = analysis.classify_assets(universe, prices, off, set(prices), get_context=get_context)
     assert [o["symbol"] for o in plain] == ["CED2", "CED1"]
     assert asked == []
+
+
+def test_portfolio_entries_skips_symbols_without_prices():
+    assert analysis.portfolio_entries({}, [{"symbol": "NU"}], {}) == []

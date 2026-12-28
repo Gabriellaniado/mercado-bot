@@ -139,12 +139,20 @@ def build_final_report(
     local: dict | None,
     flagged: list[dict],
     analysis: dict,
+    held: set[str] | None = None,
 ) -> str:
     """Arma el mensaje en HTML de Telegram. Todo el texto externo queda escapado."""
     out = [f"📊 <b>INFORME DE MERCADO</b> · {escape(date_str)}", DIVIDER, ""]
     out += _panorama_section(panorama, analysis.get("global"))
     out += _sectors_section(sectors, rotations)
     out += _local_section(local, analysis.get("local"))
+    held = held or set()
+    mine = [e for e in flagged if e["symbol"] in held]
+    flagged = [e for e in flagged if e["symbol"] not in held]
+    if mine:
+        out += ["🗂️ <b>MI CARTERA</b>", DIVIDER]
+        for entry in mine:
+            out += _asset_block(entry, analysis["assets"].get(entry["symbol"]))
     out += ["💼 <b>EMPRESAS Y RECOMENDACIONES</b>", DIVIDER]
     if flagged:
         # Primero lo accionable (comprar/vender), después mantener y lo que no tiene análisis.
