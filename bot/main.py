@@ -101,13 +101,19 @@ def build_text(cfg: dict, ai_analysis: dict | None = None) -> str:
     local = local_market.build_local_market(prices, cfg.get("local_market", {}), last_date)
     flagged = analysis.unique_flagged(movers, opportunities, signals_cfg["max_news_symbols"])
 
+    holdings = analysis.portfolio_entries(prices, cfg.get("portfolio", []), signals_cfg)
+    held = {h["symbol"] for h in holdings}
+    flagged = holdings + [e for e in flagged if e["symbol"] not in held]
+
     headlines = news.collect_news(flagged, read_feeds(cfg.get("feeds", [])), cfg["trusted_sources"])
     add_explanations(movers, opportunities, flagged, headlines, sectors, market_cfg, get_context)
     store.put("caps", caps)
     store.put("contexts", contexts)
     date_str = last_date.strftime("%d/%m/%Y") if last_date is not None else "sin fecha"
     if ai_analysis is not None:
-        return analyst.build_final_report(date_str, panorama, sectors, rotations, local, flagged, ai_analysis)
+        return analyst.build_final_report(
+            date_str, panorama, sectors, rotations, local, flagged, ai_analysis, held
+        )
 
     narrative = summarize.summarize(flagged, headlines, cfg["summary"])
     return report.build_report(

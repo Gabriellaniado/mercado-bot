@@ -19,6 +19,7 @@ def required_symbols(universe: list[dict], cfg: dict) -> list[str]:
     market = cfg.get("market_analysis", {})
     symbols = {item["symbol"] for item in universe}
     symbols |= {item["symbol"] for item in cfg.get("panorama", [])}
+    symbols |= {item["symbol"] for item in cfg.get("portfolio", [])}
     symbols |= {item["symbol"] for item in market.get("sectors", []) + market.get("styles", [])}
     symbols |= {item["symbol"] for item in cfg.get("local_market", {}).get("panel", [])}
     if market:
@@ -140,3 +141,29 @@ def unique_flagged(movers: list[dict], opportunities: list[dict], limit: int) ->
             # Un gran movimiento que además tiene señal conserva el motivo de la señal.
             by_symbol[entry["symbol"]] = {**current, "side": entry["side"], "reasons": entry["reasons"]}
     return list(by_symbol.values())[:limit]
+
+
+def portfolio_entries(
+    prices: dict[str, pd.DataFrame], portfolio_cfg: list[dict], signals_cfg: dict
+) -> list[dict]:
+    """Los activos de la cartera del usuario con su variación del día y su señal, si la hay."""
+    entries = []
+    for item in portfolio_cfg:
+        frame = prices.get(item["symbol"])
+        sig = signals.compute_signals(item["symbol"], frame) if frame is not None else None
+        if not sig:
+            log.warning("Sin precios para %s de la cartera, lo salto.", item["symbol"])
+            continue
+        entry = {
+            **item,
+            **sig,
+            "name": item.get("name", item["symbol"]),
+            "group": "Cartera",
+            "keywords": item.get("keywords", []),
+            "tag": "",
+        }
+        found = signals.opportunity_signal(sig, signals_cfg)
+        if found:
+            entry.update(found)
+        entries.append(entry)
+    return entries
